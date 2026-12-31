@@ -3,7 +3,8 @@ import { useScrollToTop } from "@/utils/useScrollToTop";
 import { Infiltrators } from "@/utils/gameState";
 import { maxInfiltrators } from "@/utils/roles";
 import { InstallButton } from "./install";
-import { CloseIcon, MinusIcon, PlusIcon, SpyIcon } from "./icons";
+import PlayerList from "./playerList";
+import { MinusIcon, PlusIcon, SpyIcon } from "./icons";
 
 const MIN_PLAYERS = 3;
 
@@ -110,24 +111,16 @@ export default function Players({
           </h2>
           <span className="muted">{players.length}</span>
         </div>
-        <p className="muted">Add names in the order you&apos;re sitting.</p>
+        <p className="muted">
+          Add names in the order you&apos;re sitting.
+          {players.length > 1 && " Drag to change it."}
+        </p>
         {players.length > 0 && (
-          <ol className="rows">
-            {players.map((player, i) => (
-              <li key={player} className="row">
-                <span className="seat">{i + 1}</span>
-                <span className="row-name">{player}</span>
-                <button
-                  type="button"
-                  className="btn btn--quiet btn--icon-only"
-                  aria-label={`Remove ${player}`}
-                  onClick={() => removePlayer(player)}
-                >
-                  <CloseIcon />
-                </button>
-              </li>
-            ))}
-          </ol>
+          <PlayerList
+            players={players}
+            setPlayers={setPlayers}
+            removePlayer={removePlayer}
+          />
         )}
         <form className="add-player" onSubmit={addPlayer}>
           <input

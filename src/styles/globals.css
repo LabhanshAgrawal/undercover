@@ -176,6 +176,37 @@ body {
 .row:last-child {
   border-bottom: 0;
 }
+.rows--sorting {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.rows--sorting .row {
+  transition: transform 150ms ease;
+}
+.rows--sorting .row--dragging {
+  position: relative;
+  z-index: 1;
+  border-radius: 14px;
+  background-color: #ffffff;
+  box-shadow: 0 4px 16px rgb(28 43 38 / 25%);
+  transition: none;
+}
+.grip {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 48px;
+  margin: 0 -8px 0 -10px;
+  border-radius: 14px;
+  color: var(--text-soft);
+  cursor: grab;
+  touch-action: none; /* let a finger drag the row instead of the page */
+  -webkit-touch-callout: none;
+}
+.grip:active {
+  cursor: grabbing;
+}
 .row-name {
   flex: 1;
   min-width: 0;
@@ -260,6 +291,7 @@ body {
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 .btn:focus-visible,
+.grip:focus-visible,
 .rules summary:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;

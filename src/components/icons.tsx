@@ -20,6 +20,7 @@ function Icon({ path, size = 24 }: IconProps) {
 
 export const PlusIcon = () => <Icon path="M12 5v14M5 12h14" />;
 export const MinusIcon = () => <Icon path="M5 12h14" />;
+export const GripIcon = () => <Icon path="M5 9h14M5 15h14" size={20} />;
 export const CloseIcon = () => <Icon path="M6 6l12 12M18 6L6 18" size={20} />;
 
 /** Hat and glasses: the game's mark. */
