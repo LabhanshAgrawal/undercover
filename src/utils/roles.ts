@@ -1,4 +1,4 @@
-import { Player } from "@/components/game";
+import { Player } from "./gameState";
 
 export const ROLE_LABELS: Record<Player["role"], string> = {
   white: "Mr. White",

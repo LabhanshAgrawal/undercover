@@ -1,9 +1,8 @@
 import { useScrollToTop } from "@/utils/useScrollToTop";
 import { ROLE_BADGES, ROLE_LABELS } from "@/utils/roles";
-import { Player } from "./game";
+import { Player, Winner } from "@/utils/gameState";
+import { InstallSuggestion } from "./install";
 import { SpyIcon } from "./icons";
-
-export type Winner = "civilians" | "infiltrators" | "white";
 
 type Props = {
   winner: Winner;
@@ -95,6 +94,7 @@ export default function Result({
           Change players
         </button>
       </div>
+      <InstallSuggestion />
     </div>
   );
 }

@@ -1,11 +1,11 @@
 import { FormEvent, useRef, useState } from "react";
 import { useScrollToTop } from "@/utils/useScrollToTop";
+import { Infiltrators } from "@/utils/gameState";
 import { maxInfiltrators } from "@/utils/roles";
+import { InstallButton } from "./install";
 import { CloseIcon, MinusIcon, PlusIcon, SpyIcon } from "./icons";
 
 const MIN_PLAYERS = 3;
-
-type Infiltrators = { white: number; black: number };
 
 type Props = {
   players: string[];
@@ -86,6 +86,7 @@ export default function Players({
         </span>
         <h1 className="headline">Undercover</h1>
         <p className="muted">Someone here has a different word. Find them.</p>
+        <InstallButton />
       </header>
 
       <details className="card rules">

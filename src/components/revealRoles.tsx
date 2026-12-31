@@ -1,28 +1,31 @@
 import { useState } from "react";
 import { useScrollToTop } from "@/utils/useScrollToTop";
-import { Player } from "./game";
+import { Player } from "@/utils/gameState";
+import EndGameButton, { EndGameActions } from "./endGame";
 import { SpyIcon } from "./icons";
 
 type Props = {
   players: Player[];
-  onDone: () => void;
+  index: number;
+  onNext: () => void;
+  endGame: EndGameActions;
 };
 
-export default function RevealRoles({ players, onDone }: Props) {
+export default function RevealRoles({
+  players,
+  index,
+  onNext,
+  endGame,
+}: Props) {
   useScrollToTop();
-  const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
 
   const player = players[index];
   const next = players[index + 1];
 
   const advance = () => {
-    if (!next) {
-      onDone();
-      return;
-    }
     setRevealed(false);
-    setIndex(index + 1);
+    onNext();
   };
 
   return (
@@ -41,9 +44,12 @@ export default function RevealRoles({ players, onDone }: Props) {
             style={{ width: `${(index / players.length) * 100}%` }}
           />
         </div>
-        <p className="muted">
-          Player {index + 1} of {players.length}
-        </p>
+        <div className="section-head">
+          <p className="muted">
+            Player {index + 1} of {players.length}
+          </p>
+          <EndGameButton {...endGame} />
+        </div>
       </header>
 
       {/* Every role gets the same card, so a glance across the table gives

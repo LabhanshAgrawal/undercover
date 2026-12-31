@@ -2,60 +2,45 @@ import { FormEvent, useState } from "react";
 import clsx from "clsx";
 import { useScrollToTop } from "@/utils/useScrollToTop";
 import { ROLE_BADGES, ROLE_LABELS } from "@/utils/roles";
-import { Player } from "./game";
+import { eliminate, GameState, VoteStep } from "@/utils/gameState";
+import EndGameButton, { EndGameActions } from "./endGame";
 import Modal from "./modal";
 
 type Props = {
-  round: number;
-  players: Player[];
-  realWord: string;
-  onEliminate: (name: string) => void;
-  onMrWhiteWin: () => void;
-  endGame: () => void;
+  game: GameState;
+  setGame: (game: GameState) => void;
+  endGame: EndGameActions;
 };
-
-type Step =
-  | { type: "confirm" | "guess"; player: Player }
-  | { type: "outcome"; player: Player; wrongGuess?: string }
-  | { type: "quit" };
 
 const normalize = (word: string) =>
   word.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
 
-export default function Vote({
-  round,
-  players,
-  realWord,
-  onEliminate,
-  onMrWhiteWin,
-  endGame,
-}: Props) {
+export default function Vote({ game, setGame, endGame }: Props) {
+  const { round, players, realWord, vote } = game;
   useScrollToTop();
-  const [step, setStep] = useState<Step | null>(null);
   const [guess, setGuess] = useState("");
 
+  const setVote = (next: VoteStep | null) => setGame({ ...game, vote: next });
+  const target = vote && players.find((player) => player.name === vote.name);
   const alive = players.filter((player) => player.isAlive);
   const out = players.filter((player) => !player.isAlive);
-  const close = () => setStep(null);
+  const close = () => setVote(null);
 
-  const checkGuess = (event: FormEvent, player: Player) => {
+  const checkGuess = (event: FormEvent, name: string) => {
     event.preventDefault();
     if (!normalize(guess)) return;
-    if (normalize(guess) === normalize(realWord)) onMrWhiteWin();
-    else setStep({ type: "outcome", player, wrongGuess: guess.trim() });
+    if (normalize(guess) === normalize(realWord)) {
+      setGame({ ...game, vote: null, winner: "white" });
+    } else {
+      setVote({ type: "outcome", name, wrongGuess: guess.trim() });
+    }
   };
 
   return (
     <div className="screen">
       <header className="section-head">
         <h1 className="title">Round {round}</h1>
-        <button
-          type="button"
-          className="btn btn--quiet"
-          onClick={() => setStep({ type: "quit" })}
-        >
-          End game
-        </button>
+        <EndGameButton {...endGame} />
       </header>
 
       <div className="starter">
@@ -81,7 +66,7 @@ export default function Vote({
                 type="button"
                 className="btn btn--secondary btn--danger"
                 aria-label={`Vote out ${player.name}`}
-                onClick={() => setStep({ type: "confirm", player })}
+                onClick={() => setVote({ type: "confirm", name: player.name })}
               >
                 Vote out
               </button>
@@ -108,10 +93,10 @@ export default function Vote({
         </section>
       )}
 
-      {step?.type === "confirm" && (
+      {target && vote?.type === "confirm" && (
         <Modal
           key="confirm"
-          title={`Vote out ${step.player.name}?`}
+          title={`Vote out ${target.name}?`}
           onClose={close}
           footer={
             <>
@@ -126,9 +111,9 @@ export default function Vote({
                 type="button"
                 className="btn btn--primary btn--danger"
                 onClick={() =>
-                  setStep({
-                    type: step.player.role === "white" ? "guess" : "outcome",
-                    player: step.player,
+                  setVote({
+                    type: target.role === "white" ? "guess" : "outcome",
+                    name: target.name,
                   })
                 }
               >
@@ -141,10 +126,10 @@ export default function Vote({
         </Modal>
       )}
 
-      {step?.type === "guess" && (
+      {target && vote?.type === "guess" && (
         <Modal
           key="guess"
-          title={`${step.player.name} is Mr. White`}
+          title={`${target.name} is Mr. White`}
           footer={
             <button
               type="submit"
@@ -161,7 +146,7 @@ export default function Vote({
           </p>
           <form
             id="guess-form"
-            onSubmit={(event) => checkGuess(event, step.player)}
+            onSubmit={(event) => checkGuess(event, target.name)}
           >
             <input
               type="text"
@@ -177,61 +162,33 @@ export default function Vote({
         </Modal>
       )}
 
-      {step?.type === "outcome" && (
+      {target && vote?.type === "outcome" && (
         <Modal
           key="outcome"
           title={
-            step.wrongGuess
+            vote.wrongGuess
               ? "Wrong guess"
-              : `${step.player.name} was ${
-                  step.player.role === "civilian" ? "a civilian" : "undercover"
+              : `${target.name} was ${
+                  target.role === "civilian" ? "a civilian" : "undercover"
                 }`
           }
           footer={
             <button
               type="button"
               className="btn btn--primary"
-              onClick={() => onEliminate(step.player.name)}
+              onClick={() => setGame(eliminate(game, target.name))}
             >
               Continue
             </button>
           }
         >
           <p className="muted">
-            {step.wrongGuess
-              ? `The word isn't “${step.wrongGuess}”. ${step.player.name} is out.`
-              : step.player.role === "civilian"
+            {vote.wrongGuess
+              ? `The word isn't “${vote.wrongGuess}”. ${target.name} is out.`
+              : target.role === "civilian"
               ? "You voted out one of your own."
               : "Good call. That's one infiltrator down."}
           </p>
-        </Modal>
-      )}
-
-      {step?.type === "quit" && (
-        <Modal
-          key="quit"
-          title="End this game?"
-          onClose={close}
-          footer={
-            <>
-              <button
-                type="button"
-                className="btn btn--secondary"
-                onClick={close}
-              >
-                Keep playing
-              </button>
-              <button
-                type="button"
-                className="btn btn--primary btn--danger"
-                onClick={endGame}
-              >
-                End game
-              </button>
-            </>
-          }
-        >
-          <p className="muted">Your player list will be kept.</p>
         </Modal>
       )}
     </div>

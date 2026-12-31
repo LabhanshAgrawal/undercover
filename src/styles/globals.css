@@ -87,6 +87,11 @@ body {
   gap: var(--spacing-m);
 }
 
+/* Hides the setup screen until we know whether there is a game to resume. */
+.is-loading {
+  visibility: hidden;
+}
+
 /* Text */
 .headline {
   font-family: var(--font-display);
@@ -113,6 +118,9 @@ body {
   padding: var(--spacing-m) 0;
   text-align: center;
 }
+.hero .btn {
+  margin-top: var(--spacing-m);
+}
 .hero-mark {
   display: grid;
   place-items: center;
@@ -135,6 +143,12 @@ body {
   padding: var(--spacing-m);
   cursor: pointer;
   font-weight: 500;
+}
+.steps {
+  display: grid;
+  gap: var(--spacing-xs);
+  padding-left: var(--spacing-l);
+  list-style: decimal;
 }
 .rules ol {
   display: grid;
@@ -435,6 +449,7 @@ body {
 .dialog {
   width: calc(100% - var(--spacing-2xl));
   max-width: 440px;
+  text-align: left;
   margin: auto;
   padding: 0;
   border: 0;
@@ -463,9 +478,16 @@ body {
   gap: var(--spacing-xs);
   padding: 0 var(--spacing-xl) var(--spacing-xl);
 }
+.dialog-footer--stacked {
+  flex-direction: column;
+  gap: var(--spacing-s);
+}
 .dialog-footer .btn {
   flex: 1;
   padding: 0 var(--spacing-xs);
+}
+.dialog-footer--stacked .btn {
+  flex: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
