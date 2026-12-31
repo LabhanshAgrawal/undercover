@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { Player } from "./game";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { pickStarter, rotateTo } from "@/utils/turnOrder";
 
 type Props = {
   players: Player[];
@@ -21,13 +22,19 @@ export default function Vote({
 
   const killPlayer = useCallback(
     (player: Player) => {
+      const updated = players.map((p) =>
+        p.name === player.name ? { ...p, isAlive: false } : p
+      );
+      // Every elimination begins a new round, so choose a new living starter.
+      const starter = pickStarter(
+        updated.filter((p) => p.isAlive).map((p) => p.name),
+        players[0].name
+      );
       setPlayers(
-        players.map((p) => {
-          if (p.name === player.name) {
-            return { ...p, isAlive: false };
-          }
-          return p;
-        })
+        rotateTo(
+          updated,
+          updated.findIndex((p) => p.name === starter)
+        )
       );
     },
     [players, setPlayers]
@@ -103,6 +110,7 @@ export default function Vote({
   return (
     <div className="space-y-4 min-w-[240px] relative">
       <h1 className="w-full text-center">Vote</h1>
+      <p className="w-full text-center">{players[0].name} goes first</p>
       <ul className="space-y-4">
         {players.map((player, i) => (
           <li

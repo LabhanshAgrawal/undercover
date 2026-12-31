@@ -4,11 +4,13 @@ import { useEffect, useState } from "react";
 import { useCookies } from "react-cookie";
 import data from './api/data.json';
 import Game from "@/components/game";
+import { pickStarter } from "@/utils/turnOrder";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export default function Home() {
   const [words, setWords] = useState<string[]>(data.words[0]);
+  const [startingPlayer, setStartingPlayer] = useState<string>();
   const [gameStarted, setGameStarted] = useState(false);
   const [players, setPlayers] = useState<string[]>([]);
   const [infiltrators, setInfiltrators] = useState({
@@ -43,6 +45,7 @@ export default function Home() {
         setInfiltrators={setInfiltrators}
         startGame={()=>{
           setGameStarted(true);
+          setStartingPlayer(pickStarter(players, startingPlayer));
           setWords(data.words[Math.floor(Math.random() * data.words.length)]);
         }}
       />:
@@ -51,6 +54,7 @@ export default function Home() {
         infiltrators={infiltrators}
         endGame={()=>setGameStarted(false)}
         words={words}
+        startingPlayer={startingPlayer}
       />
       }
     </main>

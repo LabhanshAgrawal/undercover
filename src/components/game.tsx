@@ -2,6 +2,7 @@ import { useState } from "react";
 import sampleSize from "lodash/sampleSize";
 import AssignRoles from "./assignRoles";
 import Vote from "./vote";
+import { rotateTo } from "@/utils/turnOrder";
 
 export type Player = {
   name: string;
@@ -18,6 +19,7 @@ type Props = {
   };
   endGame: () => void;
   words: string[];
+  startingPlayer?: string;
 };
 
 export default function Game({
@@ -25,6 +27,7 @@ export default function Game({
   infiltrators,
   endGame,
   words,
+  startingPlayer,
 }: Props) {
   const [[realWord, fakeWord]] = useState(() => {
     const rotateBy = Math.floor(Math.random() * words.length);
@@ -37,8 +40,11 @@ export default function Game({
       _players.filter((player) => !white.includes(player)),
       infiltrators.black
     );
-    const rotateBy = Math.floor(Math.random() * _players.length);
-    return [..._players.slice(rotateBy), ..._players.slice(0, rotateBy)].map(
+    const start = Math.max(
+      _players.findIndex((player) => player === startingPlayer),
+      0
+    );
+    return rotateTo(_players, start).map(
       (player) => {
         if (white.includes(player))
           return {
