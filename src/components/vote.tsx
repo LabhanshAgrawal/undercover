@@ -1,174 +1,239 @@
+import { FormEvent, useState } from "react";
 import clsx from "clsx";
+import { useScrollToTop } from "@/utils/useScrollToTop";
+import { ROLE_BADGES, ROLE_LABELS } from "@/utils/roles";
 import { Player } from "./game";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { pickStarter, rotateTo } from "@/utils/turnOrder";
+import Modal from "./modal";
 
 type Props = {
+  round: number;
   players: Player[];
-  setPlayers: (players: Player[]) => void;
   realWord: string;
+  onEliminate: (name: string) => void;
+  onMrWhiteWin: () => void;
   endGame: () => void;
 };
 
+type Step =
+  | { type: "confirm" | "guess"; player: Player }
+  | { type: "outcome"; player: Player; wrongGuess?: string }
+  | { type: "quit" };
+
+const normalize = (word: string) =>
+  word.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
+
 export default function Vote({
+  round,
   players,
-  setPlayers,
   realWord,
+  onEliminate,
+  onMrWhiteWin,
   endGame,
 }: Props) {
-  const [mrWhite, setMrWhite] = useState<Player | null>(null);
-  const [guessing, setGuessing] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  useScrollToTop();
+  const [step, setStep] = useState<Step | null>(null);
+  const [guess, setGuess] = useState("");
 
-  const killPlayer = useCallback(
-    (player: Player) => {
-      const updated = players.map((p) =>
-        p.name === player.name ? { ...p, isAlive: false } : p
-      );
-      // Every elimination begins a new round, so choose a new living starter.
-      const starter = pickStarter(
-        updated.filter((p) => p.isAlive).map((p) => p.name),
-        players[0].name
-      );
-      setPlayers(
-        rotateTo(
-          updated,
-          updated.findIndex((p) => p.name === starter)
-        )
-      );
-    },
-    [players, setPlayers]
-  );
+  const alive = players.filter((player) => player.isAlive);
+  const out = players.filter((player) => !player.isAlive);
+  const close = () => setStep(null);
 
-  const eliminatePlayer = useCallback(
-    (player: Player) => {
-      if (player.role === "white") {
-        setMrWhite(player);
-        setGuessing(true);
-      } else {
-        killPlayer(player);
-      }
-    },
-    [killPlayer]
-  );
-
-  const checkGuess = useCallback(() => {
-    const guess = inputRef.current?.value;
-    if (!guess || !mrWhite) return;
-    if (
-      guess.replace(/[^a-zA-Z0-9]/g, "").toLowerCase() ===
-      realWord.replace(/[^a-zA-Z0-9]/g, "").toLowerCase()
-    ) {
-      alert("You guessed correctly! You win!");
-      endGame();
-    } else {
-      alert("Incorrect guess!");
-      killPlayer(mrWhite);
-      setGuessing(false);
-      setMrWhite(null);
-    }
-  }, [endGame, killPlayer, mrWhite, realWord]);
-
-  useEffect(() => {
-    const undercover = players.filter(
-      (player) => player.role === "black" && player.isAlive
-    );
-    const civilians = players.filter(
-      (player) => player.role === "civilian" && player.isAlive
-    );
-    const whites = players.filter(
-      (player) => player.role === "white" && player.isAlive
-    );
-
-    if (civilians.length === 1) {
-      alert(
-        `The infiltrators win!${
-          undercover.length > 0
-            ? `\nUndercover: ${undercover
-                .map((player) => player.name)
-                .join(", ")}`
-            : ""
-        }${
-          whites.length > 0
-            ? `\nMr. White: ${whites.map((player) => player.name).join(", ")}`
-            : ""
-        }`
-      );
-      endGame();
-    }
-    if (undercover.length === 0 && whites.length === 0) {
-      alert(
-        `The civilians win!${
-          civilians.length > 0 &&
-          `\nCivilians: ${civilians.map((player) => player.name).join(", ")}`
-        }`
-      );
-      endGame();
-    }
-  }, [endGame, players]);
+  const checkGuess = (event: FormEvent, player: Player) => {
+    event.preventDefault();
+    if (!normalize(guess)) return;
+    if (normalize(guess) === normalize(realWord)) onMrWhiteWin();
+    else setStep({ type: "outcome", player, wrongGuess: guess.trim() });
+  };
 
   return (
-    <div className="space-y-4 min-w-[240px] relative">
-      <h1 className="w-full text-center">Vote</h1>
-      <p className="w-full text-center">{players[0].name} goes first</p>
-      <ul className="space-y-4">
-        {players.map((player, i) => (
-          <li
-            key={player.name}
-            className="w-full flex justify-between items-center h-10 font-bold"
-          >
-            <span>
-              {`${i + 1}.)`}
-              <span
-                className={clsx(
-                  "ml-4",
-                  { "line-through": !player.isAlive },
-                  player.isAlive ? "text-green-400" : "text-gray-400"
-                )}
-              >
-                {player.name}
+    <div className="screen">
+      <header className="section-head">
+        <h1 className="title">Round {round}</h1>
+        <button
+          type="button"
+          className="btn btn--quiet"
+          onClick={() => setStep({ type: "quit" })}
+        >
+          End game
+        </button>
+      </header>
+
+      <div className="starter">
+        <p className="muted">Goes first</p>
+        <p className="headline">{alive[0].name}</p>
+        <p className="muted">
+          Each player gives a clue, in the order below. Then vote.
+        </p>
+      </div>
+
+      <section className="card" aria-labelledby="vote-title">
+        <h2 id="vote-title" className="title">
+          Who&apos;s out?
+        </h2>
+        <ol className="rows">
+          {alive.map((player, i) => (
+            <li key={player.name} className="row">
+              <span className={clsx("seat", i === 0 && "seat--first")}>
+                {i + 1}
               </span>
-            </span>
-            {player.isAlive ? (
+              <span className="row-name">{player.name}</span>
               <button
-                className="bg-red-400 rounded-2xl font-bold px-8 py-2"
-                onClick={() => eliminatePlayer(player)}
+                type="button"
+                className="btn btn--secondary btn--danger"
+                aria-label={`Vote out ${player.name}`}
+                onClick={() => setStep({ type: "confirm", player })}
               >
-                Eliminate
+                Vote out
               </button>
-            ) : (
-              <span>
-                {
-                  {
-                    white: "Mr. White",
-                    black: "Undercover",
-                    civilian: "Civilian",
-                  }[player.role]
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      {out.length > 0 && (
+        <section className="card" aria-labelledby="out-title">
+          <h2 id="out-title" className="title">
+            Already out
+          </h2>
+          <ul className="rows">
+            {out.map((player) => (
+              <li key={player.name} className="row row--out">
+                <span className="row-name">{player.name}</span>
+                <span className={ROLE_BADGES[player.role]}>
+                  {ROLE_LABELS[player.role]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {step?.type === "confirm" && (
+        <Modal
+          key="confirm"
+          title={`Vote out ${step.player.name}?`}
+          onClose={close}
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={close}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary btn--danger"
+                onClick={() =>
+                  setStep({
+                    type: step.player.role === "white" ? "guess" : "outcome",
+                    player: step.player,
+                  })
                 }
-              </span>
-            )}
-          </li>
-        ))}
-      </ul>
-      <div>
-        {guessing && mrWhite && (
-          <div className="absolute inset-0 border-white border-2 bg-black flex flex-col items-center space-y-4">
-            <h1 className="w-full text-center">{mrWhite.name} is Mr. White</h1>
-            <h2>Guess the word</h2>
+              >
+                Vote out
+              </button>
+            </>
+          }
+        >
+          <p className="muted">Their role will be shown to everyone.</p>
+        </Modal>
+      )}
+
+      {step?.type === "guess" && (
+        <Modal
+          key="guess"
+          title={`${step.player.name} is Mr. White`}
+          footer={
+            <button
+              type="submit"
+              form="guess-form"
+              className="btn btn--primary"
+              disabled={!normalize(guess)}
+            >
+              Submit guess
+            </button>
+          }
+        >
+          <p className="muted">
+            One last chance: guess the civilians&apos; word to win.
+          </p>
+          <form
+            id="guess-form"
+            onSubmit={(event) => checkGuess(event, step.player)}
+          >
             <input
               type="text"
-              className="w-40 text-black p-2 rounded"
-              ref={inputRef}
+              className="input"
+              aria-label="Your guess"
+              placeholder="Your guess"
+              autoComplete="off"
+              spellCheck={false}
+              value={guess}
+              onChange={(event) => setGuess(event.target.value)}
             />
+          </form>
+        </Modal>
+      )}
+
+      {step?.type === "outcome" && (
+        <Modal
+          key="outcome"
+          title={
+            step.wrongGuess
+              ? "Wrong guess"
+              : `${step.player.name} was ${
+                  step.player.role === "civilian" ? "a civilian" : "undercover"
+                }`
+          }
+          footer={
             <button
-              className="bg-green-400 rounded-2xl max-w-fit font-bold px-8 py-2"
-              onClick={checkGuess}
+              type="button"
+              className="btn btn--primary"
+              onClick={() => onEliminate(step.player.name)}
             >
-              Submit
+              Continue
             </button>
-          </div>
-        )}
-      </div>
+          }
+        >
+          <p className="muted">
+            {step.wrongGuess
+              ? `The word isn't “${step.wrongGuess}”. ${step.player.name} is out.`
+              : step.player.role === "civilian"
+              ? "You voted out one of your own."
+              : "Good call. That's one infiltrator down."}
+          </p>
+        </Modal>
+      )}
+
+      {step?.type === "quit" && (
+        <Modal
+          key="quit"
+          title="End this game?"
+          onClose={close}
+          footer={
+            <>
+              <button
+                type="button"
+                className="btn btn--secondary"
+                onClick={close}
+              >
+                Keep playing
+              </button>
+              <button
+                type="button"
+                className="btn btn--primary btn--danger"
+                onClick={endGame}
+              >
+                End game
+              </button>
+            </>
+          }
+        >
+          <p className="muted">Your player list will be kept.</p>
+        </Modal>
+      )}
     </div>
   );
 }
