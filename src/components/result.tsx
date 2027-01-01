@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import { useScrollToTop } from "@/utils/useScrollToTop";
 import { ROLE_BADGES, ROLE_LABELS } from "@/utils/roles";
 import { Player, Winner } from "@/utils/gameState";
@@ -6,11 +7,11 @@ import { SpyIcon } from "./icons";
 
 type Props = {
   winner: Winner;
-  players: Player[];
+  players: Pick<Player, "name" | "role">[];
   realWord: string;
   fakeWord: string;
-  playAgain: () => void;
-  endGame: () => void;
+  /** The buttons at the bottom. */
+  actions: ReactNode;
 };
 
 const COPY: Record<Winner, { title: string; detail: string }> = {
@@ -33,8 +34,7 @@ export default function Result({
   players,
   realWord,
   fakeWord,
-  playAgain,
-  endGame,
+  actions,
 }: Props) {
   useScrollToTop();
   const hasUndercover = players.some((player) => player.role === "black");
@@ -78,22 +78,7 @@ export default function Result({
         </ul>
       </section>
 
-      <div className="actions">
-        <button
-          type="button"
-          className="btn btn--primary btn--lg"
-          onClick={playAgain}
-        >
-          Play again
-        </button>
-        <button
-          type="button"
-          className="btn btn--secondary btn--lg"
-          onClick={endGame}
-        >
-          Change players
-        </button>
-      </div>
+      <div className="actions">{actions}</div>
       <InstallSuggestion />
     </div>
   );

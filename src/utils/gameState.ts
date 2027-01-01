@@ -70,7 +70,7 @@ export function createGame(
   };
 }
 
-function findWinner(players: Player[]): Winner | null {
+export function findWinner(players: Player[]): Winner | null {
   const alive = players.filter((player) => player.isAlive);
   const civilians = alive.filter((player) => player.role === "civilian");
   if (civilians.length === alive.length) return "civilians";

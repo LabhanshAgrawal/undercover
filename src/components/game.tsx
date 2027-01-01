@@ -23,8 +23,24 @@ export default function Game({
         players={game.players}
         realWord={game.realWord}
         fakeWord={game.fakeWord}
-        playAgain={playAgain}
-        endGame={changePlayers}
+        actions={
+          <>
+            <button
+              type="button"
+              className="btn btn--primary btn--lg"
+              onClick={playAgain}
+            >
+              Play again
+            </button>
+            <button
+              type="button"
+              className="btn btn--secondary btn--lg"
+              onClick={changePlayers}
+            >
+              Change players
+            </button>
+          </>
+        }
       />
     );
   }

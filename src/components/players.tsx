@@ -1,12 +1,11 @@
-import { FormEvent, useRef, useState } from "react";
+import { FormEvent, ReactNode, useRef, useState } from "react";
 import { useScrollToTop } from "@/utils/useScrollToTop";
 import { Infiltrators } from "@/utils/gameState";
+import { MIN_PLAYERS } from "@/online/room";
 import { maxInfiltrators } from "@/utils/roles";
-import { InstallButton } from "./install";
+import Intro from "./intro";
 import PlayerList from "./playerList";
-import { MinusIcon, PlusIcon, SpyIcon } from "./icons";
-
-const MIN_PLAYERS = 3;
+import InfiltratorPicker from "./infiltratorPicker";
 
 type Props = {
   players: string[];
@@ -14,12 +13,9 @@ type Props = {
   infiltrators: Infiltrators;
   setInfiltrators: (infiltrators: Infiltrators) => void;
   startGame: () => void;
+  /** Switches between one phone and everyone's own. */
+  modePicker: ReactNode;
 };
-
-const ROLES = [
-  { key: "black", name: "Undercover", hint: "Gets a slightly different word" },
-  { key: "white", name: "Mr. White", hint: "Gets no word and has to bluff" },
-] as const;
 
 export default function Players({
   players,
@@ -27,13 +23,13 @@ export default function Players({
   infiltrators,
   setInfiltrators,
   startGame,
+  modePicker,
 }: Props) {
   useScrollToTop();
   const inputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [error, setError] = useState("");
 
-  const limit = maxInfiltrators(players.length);
   const total = infiltrators.white + infiltrators.black;
   const missing = MIN_PLAYERS - players.length;
 
@@ -62,47 +58,10 @@ export default function Players({
     setError("");
   };
 
-  const otherRole = (role: keyof Infiltrators) =>
-    role === "white" ? "black" : "white";
-
-  // At the limit, adding one role takes the place of the other.
-  const canAdd = (role: keyof Infiltrators) =>
-    total < limit || infiltrators[otherRole(role)] > 0;
-
-  const addInfiltrator = (role: keyof Infiltrators) => {
-    const other = otherRole(role);
-    const next = { ...infiltrators, [role]: infiltrators[role] + 1 };
-    if (total >= limit) next[other] -= 1;
-    setInfiltrators(next);
-  };
-
-  const removeInfiltrator = (role: keyof Infiltrators) =>
-    setInfiltrators({ ...infiltrators, [role]: infiltrators[role] - 1 });
-
   return (
     <div className="screen">
-      <header className="hero">
-        <span className="hero-mark">
-          <SpyIcon />
-        </span>
-        <h1 className="headline">Undercover</h1>
-        <p className="muted">Someone here has a different word. Find them.</p>
-        <InstallButton />
-      </header>
-
-      <details className="card rules">
-        <summary>How to play</summary>
-        <ol>
-          <li>Pass the phone around. Everyone looks at their word in secret.</li>
-          <li>Take turns giving a one-word clue about your word.</li>
-          <li>Talk it over, then vote someone out.</li>
-          <li>
-            Civilians win when every infiltrator is out. Infiltrators win when
-            only one civilian is left.
-          </li>
-          <li>If Mr. White is voted out, they can still win by guessing the word.</li>
-        </ol>
-      </details>
+      <Intro />
+      {modePicker}
 
       <section className="card" aria-labelledby="players-title">
         <div className="section-head">
@@ -153,47 +112,11 @@ export default function Players({
         )}
       </section>
 
-      <section className="card" aria-labelledby="infiltrators-title">
-        <div className="section-head">
-          <h2 id="infiltrators-title" className="title">
-            Infiltrators
-          </h2>
-          <span className="muted">
-            {total} of {limit} max
-          </span>
-        </div>
-        <ul className="rows">
-          {ROLES.map(({ key, name: role, hint }) => (
-            <li key={key} className="row">
-              <div className="row-name">
-                {role}
-                <p className="muted">{hint}</p>
-              </div>
-              <div className="counter">
-                <button
-                  type="button"
-                  className="btn btn--secondary btn--icon-only"
-                  aria-label={`Fewer ${role}`}
-                  disabled={infiltrators[key] === 0 || total === 1}
-                  onClick={() => removeInfiltrator(key)}
-                >
-                  <MinusIcon />
-                </button>
-                <output aria-label={`${role} count`}>{infiltrators[key]}</output>
-                <button
-                  type="button"
-                  className="btn btn--secondary btn--icon-only"
-                  aria-label={`More ${role}`}
-                  disabled={!canAdd(key)}
-                  onClick={() => addInfiltrator(key)}
-                >
-                  <PlusIcon />
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
+      <InfiltratorPicker
+        playerCount={players.length}
+        infiltrators={infiltrators}
+        setInfiltrators={setInfiltrators}
+      />
 
       <div className="actions">
         <button

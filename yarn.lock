@@ -159,6 +159,11 @@
   resolved "https://registry.yarnpkg.com/@next/swc-win32-x64-msvc/-/swc-win32-x64-msvc-13.4.1.tgz#447b7dcee5f5d4824cdff331a4ec34b13d0b449d"
   integrity sha512-n8V5ImLQZibKTu10UUdI3nIeTLkliEXe628qxqW9v8My3BAH2a7H0SaCqkV2OgqFnn8sG1wxKYw9/SNJ632kSA==
 
+"@noble/secp256k1@^3.2.0":
+  version "3.3.0"
+  resolved "https://registry.yarnpkg.com/@noble/secp256k1/-/secp256k1-3.3.0.tgz#7cb85ef61144e9b2d6983b3b8af16a59e9f41919"
+  integrity sha512-CK4x4wbZ69I1EoRMb4gtKlRXUwcRliCyuXfdwv93zcj8a9Ghn0JO+Ro8DB8GF+b4wh8wQE7rD6/BMqSxg15VWQ==
+
 "@nodelib/fs.scandir@2.1.5":
   version "2.1.5"
   resolved "https://registry.yarnpkg.com/@nodelib/fs.scandir/-/fs.scandir-2.1.5.tgz#7619c2eb21b25483f6d167548b4cfd5a7488c3d5"
@@ -203,6 +208,19 @@
   integrity sha512-sJ902EfIzn1Fa+qYmjdQqh8tPsoxyBz+8yBKC2HKUxyezKJFwPGOn7pv4WY6QuQW//ySQi5lJjA/ZT9sNWWNTg==
   dependencies:
     tslib "^2.4.0"
+
+"@trystero-p2p/core@0.27.0":
+  version "0.27.0"
+  resolved "https://registry.yarnpkg.com/@trystero-p2p/core/-/core-0.27.0.tgz#b3bb6261430d5533a155ec464bc8f817152ba85b"
+  integrity sha512-8e85VEYLMOUSwBZDr9D+StbMrRYQRWn1egWvgdqHG1OwO//eZEwG9CvslY60D+Yqnq8XhkDobuIdXdBjNu/gnA==
+
+"@trystero-p2p/nostr@0.27.0":
+  version "0.27.0"
+  resolved "https://registry.yarnpkg.com/@trystero-p2p/nostr/-/nostr-0.27.0.tgz#376de47ac23bcfe7a6761171ea5477feaf0810c4"
+  integrity sha512-ZkuF64wCwtibGVnKzhrJXsq7DbrT/yNbaeUT9/hUcVZ1SiDAbjSQ5KzJh1lNgnUTKvSG00dqO4hNPbf4KuLuAw==
+  dependencies:
+    "@noble/secp256k1" "^3.2.0"
+    "@trystero-p2p/core" "0.27.0"
 
 "@types/cookie@^0.3.3":
   version "0.3.3"
@@ -2112,6 +2130,11 @@ punycode@^2.1.0:
   resolved "https://registry.yarnpkg.com/punycode/-/punycode-2.3.0.tgz#f67fa67c94da8f4d0cfff981aee4118064199b8f"
   integrity sha512-rRV+zQD8tVFys26lAGR9WUuS4iUAngJScM+ZRSKtvl5tKeZ2t5bvdNFdNHBW9FWR4guGHlgmsZ1G7BSm2wTbuA==
 
+qrcode.react@4.2.0:
+  version "4.2.0"
+  resolved "https://registry.yarnpkg.com/qrcode.react/-/qrcode.react-4.2.0.tgz#1bce8363f348197d145c0da640929a24c83cbca3"
+  integrity sha512-QpgqWi8rD9DsS9EP3z7BT+5lY5SFhsqGjpgW5DY/i3mK4M9DTBNz3ErMi8BWYEfI3L0d8GIbGmcdFAS1uIRGjA==
+
 queue-microtask@^1.2.2:
   version "1.2.3"
   resolved "https://registry.yarnpkg.com/queue-microtask/-/queue-microtask-1.2.3.tgz#4929228bbc724dfac43e0efb058caf7b6cfb6243"
@@ -2476,6 +2499,13 @@ to-regex-range@^5.0.1:
   integrity sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ==
   dependencies:
     is-number "^7.0.0"
+
+trystero@0.27.0:
+  version "0.27.0"
+  resolved "https://registry.yarnpkg.com/trystero/-/trystero-0.27.0.tgz#2f3209d7fc5cb9eac7d10d18c6d5e4681f5567f0"
+  integrity sha512-2oUTc/G7K8/l5DOXA6pajFBMXKPuy7WcU1So1S+NVFvzL5xy7DlbIVSBQkIkV7ALL9uBEuFuCuacvKuUWxNdlw==
+  dependencies:
+    "@trystero-p2p/nostr" "0.27.0"
 
 ts-interface-checker@^0.1.9:
   version "0.1.13"

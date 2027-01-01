@@ -1,4 +1,10 @@
-import { KeyboardEvent, PointerEvent, useRef, useState } from "react";
+import {
+  KeyboardEvent,
+  PointerEvent,
+  ReactNode,
+  useRef,
+  useState,
+} from "react";
 import { flushSync } from "react-dom";
 import clsx from "clsx";
 import { CloseIcon, GripIcon } from "./icons";
@@ -7,6 +13,9 @@ type Props = {
   players: string[];
   setPlayers: (players: string[]) => void;
   removePlayer: (player: string) => void;
+  /** Shown beside the name. */
+  note?: (player: string) => ReactNode;
+  canRemove?: (player: string) => boolean;
 };
 
 type Drag = {
@@ -33,6 +42,8 @@ export default function PlayerList({
   players,
   setPlayers,
   removePlayer,
+  note,
+  canRemove = () => true,
 }: Props) {
   const listRef = useRef<HTMLOListElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -130,14 +141,17 @@ export default function PlayerList({
           )}
           <span className="seat">{i + 1}</span>
           <span className="row-name">{player}</span>
-          <button
-            type="button"
-            className="btn btn--quiet btn--icon-only"
-            aria-label={`Remove ${player}`}
-            onClick={() => removePlayer(player)}
-          >
-            <CloseIcon />
-          </button>
+          {note?.(player)}
+          {canRemove(player) && (
+            <button
+              type="button"
+              className="btn btn--quiet btn--icon-only"
+              aria-label={`Remove ${player}`}
+              onClick={() => removePlayer(player)}
+            >
+              <CloseIcon />
+            </button>
+          )}
         </li>
       ))}
     </ol>

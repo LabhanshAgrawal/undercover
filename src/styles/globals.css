@@ -276,6 +276,56 @@ body {
   font-size: 15px;
 }
 
+.form {
+  display: grid;
+  gap: var(--spacing-m);
+}
+.field-label {
+  display: block;
+  margin-bottom: var(--spacing-xs);
+  font-weight: 700;
+}
+.join-row {
+  display: flex;
+  gap: var(--spacing-xs);
+}
+.input--code {
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+.input--code::placeholder {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-xxs);
+  padding: var(--spacing-xxs);
+  border-radius: 999px;
+  background-color: var(--felt-deep);
+}
+.mode {
+  min-height: 48px;
+  border-radius: 999px;
+  color: var(--text-soft);
+  font-weight: 700;
+}
+.mode[aria-pressed="true"] {
+  background-color: var(--cream);
+  color: var(--ink);
+}
+.choice {
+  cursor: pointer;
+}
+.choice input {
+  width: 24px;
+  height: 24px;
+  accent-color: var(--green);
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -292,6 +342,8 @@ body {
 }
 .btn:focus-visible,
 .grip:focus-visible,
+.mode:focus-visible,
+.choice input:focus-visible,
 .rules summary:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
@@ -475,6 +527,47 @@ body {
   font-weight: 700;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+/* Everyone on their own phone */
+.hero--middle {
+  flex: 1;
+  justify-content: center;
+}
+.invite {
+  display: grid;
+  justify-items: center;
+  gap: var(--spacing-xs);
+}
+.qr {
+  margin: var(--spacing-xs) 0;
+}
+.game-code {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.1;
+  margin-right: -0.12em; /* the last letter's spacing would push it off centre */
+}
+.waiting {
+  padding: var(--spacing-m);
+  color: var(--text-soft);
+  font-weight: 500;
+  text-align: center;
+}
+.banner {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: var(--spacing-s) var(--spacing-m);
+  background-color: var(--marigold);
+  color: var(--ink);
+  font-weight: 500;
+  text-align: center;
+}
+.starter .btn {
+  margin-top: var(--spacing-m);
 }
 
 /* Dialog */

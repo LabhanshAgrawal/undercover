@@ -3,6 +3,10 @@ import { useEffect, useState } from "react";
 import { useCookies } from "react-cookie";
 import Players from "@/components/players";
 import Game from "@/components/game";
+import ModePicker, { Mode } from "@/components/modePicker";
+import Online from "@/components/online";
+import OnlineStart from "@/components/online/start";
+import { loadSession, Session, takeInviteCode } from "@/online/session";
 import {
   createGame,
   GameState,
@@ -15,6 +19,9 @@ const COOKIE_OPTIONS = { path: "/", maxAge: 60 * 60 * 24 * 365 };
 
 export default function Home() {
   const [loaded, setLoaded] = useState(false);
+  const [mode, setMode] = useState<Mode>("one-phone");
+  const [session, setSession] = useState<Session | null>(null);
+  const [inviteCode, setInviteCode] = useState("");
   const [game, setGame] = useState<GameState | null>(null);
   const [previousStarter, setPreviousStarter] = useState<string>();
   const [players, setPlayers] = useState<string[]>([]);
@@ -31,6 +38,13 @@ export default function Home() {
     if (cookies.infiltrators) {
       setInfiltrators(cookies.infiltrators);
     }
+    const code = takeInviteCode();
+    const online = loadSession();
+    const onlineCode =
+      online?.kind === "host" ? online.room.code : online?.code;
+    if (online && (!code || code === onlineCode)) setSession(online);
+    else setInviteCode(code);
+
     const saved = loadGame();
     setGame(saved.game);
     setPreviousStarter(saved.previousStarter);
@@ -54,6 +68,8 @@ export default function Home() {
     setPreviousStarter(next.startingPlayer);
   };
 
+  const modePicker = <ModePicker mode={mode} setMode={setMode} />;
+
   return (
     <>
       <Head>
@@ -68,7 +84,30 @@ export default function Home() {
         />
       </Head>
       <main className={loaded ? undefined : "is-loading"}>
-        {game ? (
+        {session ? (
+          <Online
+            session={session}
+            onExit={() => {
+              setSession(null);
+              setMode("own-phones");
+            }}
+            onRejoin={(code) => {
+              setSession(null);
+              setInviteCode(code);
+            }}
+          />
+        ) : inviteCode || (mode === "own-phones" && !game) ? (
+          <OnlineStart
+            key={inviteCode}
+            inviteCode={inviteCode}
+            clearInvite={() => setInviteCode("")}
+            onStart={(next) => {
+              setInviteCode("");
+              setSession(next);
+            }}
+            modePicker={modePicker}
+          />
+        ) : game ? (
           <Game
             key={game.id}
             game={game}
@@ -83,6 +122,7 @@ export default function Home() {
             infiltrators={infiltrators}
             setInfiltrators={setInfiltrators}
             startGame={startGame}
+            modePicker={modePicker}
           />
         )}
       </main>
