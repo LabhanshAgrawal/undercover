@@ -74,7 +74,7 @@ export default function LeaveButton({
         >
           <p className="muted">
             {isHost
-              ? "The game runs on your phone, so closing it ends it for everyone."
+              ? "Closing the game ends it for everyone."
               : inGame
               ? "You'll be out of the current game."
               : "You can join again with the same code."}

@@ -343,6 +343,7 @@ body {
 .btn:focus-visible,
 .grip:focus-visible,
 .mode:focus-visible,
+.banner-action:focus-visible,
 .choice input:focus-visible,
 .rules summary:focus-visible {
   outline: 2px solid var(--focus);
@@ -565,6 +566,11 @@ body {
   color: var(--ink);
   font-weight: 500;
   text-align: center;
+}
+.banner-action {
+  min-height: 32px;
+  font-weight: 700;
+  text-decoration: underline;
 }
 .starter .btn {
   margin-top: var(--spacing-m);

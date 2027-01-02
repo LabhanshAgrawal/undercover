@@ -1,18 +1,13 @@
-import { cleanCode, Room } from "./room";
+import { cleanCode } from "./room";
 
 /** What this phone needs to get back into its online game. */
-export type Session =
-  | { kind: "host"; room: Room }
-  | {
-      kind: "guest";
-      code: string;
-      name: string;
-      /** Set once the host has answered, so nobody can pose as them later. */
-      hostId?: string;
-      joined: boolean;
-    };
+export type Session = {
+  code: string;
+  /** Secret. Proves to the server which player this is. */
+  playerId: string;
+};
 
-const SESSION_KEY = "undercover-online-v1";
+const SESSION_KEY = "undercover-online-v2";
 const NAME_KEY = "undercover-name";
 
 function read(key: string) {
@@ -33,10 +28,7 @@ function write(key: string, value: string | null) {
 export function loadSession(): Session | null {
   try {
     const session = JSON.parse(read(SESSION_KEY) ?? "null");
-    if (session?.kind === "host" && session.room?.members?.length)
-      return session;
-    if (session?.kind === "guest" && session.code && session.name)
-      return session;
+    if (session?.code && session.playerId) return session;
   } catch {}
   return null;
 }
@@ -46,6 +38,11 @@ export const saveSession = (session: Session | null) =>
 
 export const loadName = () => read(NAME_KEY) ?? "";
 export const saveName = (name: string) => write(NAME_KEY, name);
+
+export const createPlayerId = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+    byte.toString(16).padStart(2, "0")
+  ).join("");
 
 export const inviteLink = (code: string) =>
   `${window.location.origin}/?join=${code}`;

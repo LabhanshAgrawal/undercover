@@ -24,9 +24,10 @@ const list = (names: string[]) =>
 
 function Header({
   title,
+  game,
   host,
   onLeave,
-}: Pick<Props, "host" | "onLeave"> & { title: string }) {
+}: Pick<Props, "game" | "host" | "onLeave"> & { title: string }) {
   return (
     <header className="section-head">
       <h1 className="title">{title}</h1>
@@ -34,7 +35,7 @@ function Header({
         isHost={!!host}
         inGame
         onLeave={onLeave}
-        onRestart={host && (() => host({ type: "start" }))}
+        onRestart={host && (() => host({ type: "start", after: game.id }))}
         onLobby={host && (() => host({ type: "to-lobby" }))}
       />
     </header>
@@ -59,7 +60,7 @@ function Word({ word }: { word: string | null }) {
 function Reveal({ view, game, act, host, onLeave }: Props) {
   useScrollToTop();
   const [revealed, setRevealed] = useState(false);
-  const isReady = !!view.you && game.ready.includes(view.you);
+  const isReady = game.ready.includes(view.you);
   const living = game.players.filter((player) => player.isAlive);
   const waitingFor = living
     .map((player) => player.name)
@@ -67,7 +68,7 @@ function Reveal({ view, game, act, host, onLeave }: Props) {
 
   return (
     <div className="screen">
-      <Header title="Your word" host={host} onLeave={onLeave} />
+      <Header title="Your word" game={game} host={host} onLeave={onLeave} />
       <div
         key={String(revealed)}
         className={revealed ? "secret secret--up" : "secret secret--down"}
@@ -208,8 +209,8 @@ function RemoveButton({
           }
         >
           <p className="muted">
-            They look disconnected. Removing them puts them out of this game and
-            shows their role.
+            Their phone is locked or offline. Removing them puts them out of
+            this game and shows their role.
           </p>
         </Modal>
       )}
@@ -247,7 +248,12 @@ function Clues({ view, game, host, onLeave }: Props) {
 
   return (
     <div className="screen">
-      <Header title={`Round ${game.round}`} host={host} onLeave={onLeave} />
+      <Header
+        title={`Round ${game.round}`}
+        game={game}
+        host={host}
+        onLeave={onLeave}
+      />
       <div className="starter">
         <p className="muted">Goes first</p>
         <p className="headline">
@@ -268,7 +274,7 @@ function Clues({ view, game, host, onLeave }: Props) {
               </span>
               <span className="row-name">{name}</span>
               {name === view.you && <span className="muted">You</span>}
-              {!isOnline(name) && <span className="muted">Offline</span>}
+              {!isOnline(name) && <span className="muted">Away</span>}
               {host && !isOnline(name) && (
                 <RemoveButton name={name} host={host} />
               )}
@@ -312,6 +318,7 @@ function Vote({ view, game, act, host, onLeave }: Props) {
     <div className="screen">
       <Header
         title={game.tied ? "Tie! Vote again" : `Round ${game.round} vote`}
+        game={game}
         host={host}
         onLeave={onLeave}
       />
@@ -362,7 +369,7 @@ function Vote({ view, game, act, host, onLeave }: Props) {
             {gone.map((name) => (
               <li key={name} className="row">
                 <span className="row-name">{name}</span>
-                <span className="muted">Offline</span>
+                <span className="muted">Away</span>
                 <RemoveButton name={name} host={host} />
               </li>
             ))}
@@ -417,7 +424,12 @@ function Guess({ view, game, act, host, onLeave }: Props) {
 
   return (
     <div className="screen">
-      <Header title={`Round ${game.round}`} host={host} onLeave={onLeave} />
+      <Header
+        title={`Round ${game.round}`}
+        game={game}
+        host={host}
+        onLeave={onLeave}
+      />
       <div className="starter">
         <p className="headline">
           {isMe ? "You're out, Mr. White" : `${name} is Mr. White`}
@@ -492,7 +504,12 @@ function Outcome({ game, host, onLeave }: Props) {
 
   return (
     <div className="screen">
-      <Header title={`Round ${game.round}`} host={host} onLeave={onLeave} />
+      <Header
+        title={`Round ${game.round}`}
+        game={game}
+        host={host}
+        onLeave={onLeave}
+      />
       <div className="starter">
         <p className="headline">{title}</p>
         <p className="muted">{detail}</p>
@@ -529,10 +546,15 @@ function Outcome({ game, host, onLeave }: Props) {
   );
 }
 
-function Watching({ host, onLeave }: Pick<Props, "host" | "onLeave">) {
+function Watching({ game, host, onLeave }: Props) {
   return (
     <div className="screen">
-      <Header title="Game in progress" host={host} onLeave={onLeave} />
+      <Header
+        title="Game in progress"
+        game={game}
+        host={host}
+        onLeave={onLeave}
+      />
       <div className="starter">
         <p className="headline">You&apos;re in the next one</p>
         <p className="muted">
@@ -571,7 +593,7 @@ export default function OnlineGame(props: Props) {
               <button
                 type="button"
                 className="btn btn--primary btn--lg"
-                onClick={() => host({ type: "start" })}
+                onClick={() => host({ type: "start", after: game.id })}
               >
                 Play again
               </button>
@@ -594,8 +616,7 @@ export default function OnlineGame(props: Props) {
     );
   }
   if (game.stage === "over") return null;
-  if (!game.playing) return <Watching host={host} onLeave={onLeave} />;
-  if (game.stage === "reveal" && !game.alive)
-    return <Watching host={host} onLeave={onLeave} />;
+  if (!game.playing) return <Watching {...props} />;
+  if (game.stage === "reveal" && !game.alive) return <Watching {...props} />;
   return <>{SCREENS[game.stage](props)}</>;
 }

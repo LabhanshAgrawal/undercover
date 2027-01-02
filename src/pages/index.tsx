@@ -6,7 +6,13 @@ import Game from "@/components/game";
 import ModePicker, { Mode } from "@/components/modePicker";
 import Online from "@/components/online";
 import OnlineStart from "@/components/online/start";
-import { loadSession, Session, takeInviteCode } from "@/online/session";
+import { View } from "@/online/room";
+import {
+  loadSession,
+  saveSession,
+  Session,
+  takeInviteCode,
+} from "@/online/session";
 import {
   createGame,
   GameState,
@@ -21,6 +27,7 @@ export default function Home() {
   const [loaded, setLoaded] = useState(false);
   const [mode, setMode] = useState<Mode>("one-phone");
   const [session, setSession] = useState<Session | null>(null);
+  const [firstView, setFirstView] = useState<View | null>(null);
   const [inviteCode, setInviteCode] = useState("");
   const [game, setGame] = useState<GameState | null>(null);
   const [previousStarter, setPreviousStarter] = useState<string>();
@@ -40,9 +47,7 @@ export default function Home() {
     }
     const code = takeInviteCode();
     const online = loadSession();
-    const onlineCode =
-      online?.kind === "host" ? online.room.code : online?.code;
-    if (online && (!code || code === onlineCode)) setSession(online);
+    if (online && (!code || code === online.code)) setSession(online);
     else setInviteCode(code);
 
     const saved = loadGame();
@@ -87,11 +92,14 @@ export default function Home() {
         {session ? (
           <Online
             session={session}
+            firstView={firstView}
             onExit={() => {
+              saveSession(null);
               setSession(null);
               setMode("own-phones");
             }}
             onRejoin={(code) => {
+              saveSession(null);
               setSession(null);
               setInviteCode(code);
             }}
@@ -101,8 +109,10 @@ export default function Home() {
             key={inviteCode}
             inviteCode={inviteCode}
             clearInvite={() => setInviteCode("")}
-            onStart={(next) => {
+            onStart={(next, view) => {
+              saveSession(next);
               setInviteCode("");
+              setFirstView(view);
               setSession(next);
             }}
             modePicker={modePicker}

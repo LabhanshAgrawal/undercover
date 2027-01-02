@@ -1,7 +1,7 @@
 /**
- * The rules of a game played on everyone's own phone. The host's phone holds
- * the `Room` and is the only one that changes it. Everyone else sends actions
- * and gets back a `View` holding only what that player may see.
+ * The rules of a game played on everyone's own phone. Only the server holds
+ * the `Room`. Phones send actions and get back a `View` with just what that
+ * player may see.
  */
 import {
   createGame,
@@ -19,9 +19,7 @@ export const MIN_PLAYERS = 3;
 const MAX_PLAYERS = 20;
 const MAX_NAME = 20;
 
-/** The host's own phone. Everyone else goes by their Trystero user id. */
-export const HOST_ID = "host";
-
+/** The id is secret: it proves who is asking, so views never include it. */
 type Member = { id: string; name: string };
 
 type Outcome =
@@ -53,6 +51,7 @@ type OnlineGame = {
 
 export type Room = {
   code: string;
+  hostId: string;
   /** In seating order. */
   members: Member[];
   infiltrators: Infiltrators;
@@ -65,10 +64,13 @@ export type PlayerAction =
   | { type: "leave" }
   | { type: "ready" }
   | { type: "vote"; ballot: string; name: string }
-  | { type: "guess"; word: string };
+  | { type: "guess"; word: string }
+  /** Only works while the host is away. */
+  | { type: "take-over" };
 
 export type HostAction =
-  | { type: "start" }
+  /** `after` is the game being replaced, so a double tap deals only once. */
+  | { type: "start"; after: number | null }
   | { type: "begin-round" }
   | { type: "open-voting" }
   | { type: "close-voting" }
@@ -80,6 +82,7 @@ export type HostAction =
   | { type: "infiltrators"; infiltrators: Infiltrators };
 
 export type GameView = {
+  id: number;
   stage: Stage | "over";
   round: number;
   /** Your own word. Null for Mr. White and for people only watching. */
@@ -100,7 +103,12 @@ export type GameView = {
 
 export type View = {
   code: string;
-  you: string | null;
+  /** Goes up with every change, so late replies can be told apart. */
+  version: number;
+  you: string;
+  isHost: boolean;
+  /** The host has been gone long enough for someone else to take over. */
+  hostAway: boolean;
   members: { name: string; online: boolean; isHost: boolean }[];
   infiltrators: Infiltrators;
   game: GameView | null;
@@ -122,13 +130,17 @@ export const cleanCode = (code: string) =>
     .replace(/[^A-Z]/g, "")
     .slice(0, CODE_LENGTH);
 
+/** A problem the player can fix, worded for them. */
+export class PlayerError extends Error {}
+
 const cleanName = (name: unknown) => String(name).trim().slice(0, MAX_NAME);
 const normalizeWord = (word: string) =>
   word.replace(/[^a-zA-Z0-9]/g, "").toLowerCase();
 
-export const createRoom = (hostName: string): Room => ({
+export const createRoom = (hostId: string, hostName: string): Room => ({
   code: createCode(),
-  members: [{ id: HOST_ID, name: cleanName(hostName) }],
+  hostId,
+  members: [{ id: hostId, name: cleanName(hostName) }],
   infiltrators: { white: 0, black: 1 },
   game: null,
 });
@@ -239,7 +251,8 @@ function dropFromGame(room: Room, name: string): Room {
 
 function removeMember(room: Room, name: string): Room {
   const member = room.members.find((m) => m.name === name);
-  if (!member || member.id === HOST_ID) return dropFromGame(room, name);
+  if (member?.id === room.hostId) return room;
+  if (!member) return dropFromGame(room, name);
   return fitInfiltrators({
     ...dropFromGame(room, name),
     members: room.members.filter((m) => m !== member),
@@ -249,19 +262,20 @@ function removeMember(room: Room, name: string): Room {
 function join(room: Room, id: string, rawName: string): Room {
   const name = cleanName(rawName);
   if (room.members.some((member) => member.id === id)) return room;
-  if (!name) throw new Error("Enter a name to join.");
-  if (room.members.length >= MAX_PLAYERS) throw new Error("This game is full.");
+  if (!name) throw new PlayerError("Enter a name to join.");
+  if (room.members.length >= MAX_PLAYERS)
+    throw new PlayerError("This game is full.");
   // Names stay taken while a game they belong to is running.
   const taken = [
     ...room.members.map((member) => member.name),
     ...(room.game?.base.players.map((player) => player.name) ?? []),
   ];
   if (taken.some((other) => other.toLowerCase() === name.toLowerCase()))
-    throw new Error(`${name} is already playing. Try another name.`);
+    throw new PlayerError(`${name} is already playing. Try another name.`);
   return { ...room, members: [...room.members, { id, name }] };
 }
 
-/** Throws an error meant for the player when they can't join. */
+/** Throws a `PlayerError` when someone can't join. */
 export function applyPlayerAction(
   room: Room,
   id: string,
@@ -337,14 +351,19 @@ export function applyHostAction(room: Room, action: HostAction): Room {
   const game = room.game;
   switch (action.type) {
     case "start":
-      return start(room);
+      return (game?.base.id ?? null) === action.after ? start(room) : room;
     case "to-lobby":
       return fitInfiltrators({ ...room, game: null });
     case "remove":
       return removeMember(room, action.name);
-    case "infiltrators":
-      return fitInfiltrators({ ...room, infiltrators: action.infiltrators });
+    case "infiltrators": {
+      const white = Math.floor(Number(action.infiltrators?.white));
+      const black = Math.floor(Number(action.infiltrators?.black));
+      if (!(white >= 0 && black >= 0 && white + black >= 1)) return room;
+      return fitInfiltrators({ ...room, infiltrators: { white, black } });
+    }
     case "reorder": {
+      if (!Array.isArray(action.names)) return room;
       const seat = (member: Member) => action.names.indexOf(member.name);
       return {
         ...room,
@@ -374,15 +393,18 @@ export function applyHostAction(room: Room, action: HostAction): Room {
         withGame(room, { base: { ...game.base, round: game.base.round + 1 } })
       );
     }
+    default:
+      return room; // from the network, so it could be anything
   }
 }
 
-function viewGame(game: OnlineGame, name: string | null): GameView {
+function viewGame(game: OnlineGame, name: string): GameView {
   const { base, outcome } = game;
   const self = base.players.find((player) => player.name === name);
   const over = base.winner !== null;
 
   return {
+    id: base.id,
     stage: over ? "over" : game.stage,
     round: base.round,
     word: self?.word ?? null,
@@ -395,7 +417,7 @@ function viewGame(game: OnlineGame, name: string | null): GameView {
     })),
     ready: game.ready,
     voted: Object.keys(game.votes),
-    myVote: (name && game.votes[name]) || null,
+    myVote: game.votes[name] ?? null,
     tied: game.tied,
     ballot: ballotOf(game),
     outcome,
@@ -407,17 +429,37 @@ function viewGame(game: OnlineGame, name: string | null): GameView {
   };
 }
 
-export function viewFor(room: Room, id: string, online: Set<string>): View {
-  const you = room.members.find((member) => member.id === id)?.name ?? null;
+/** Seconds since each player's phone last checked in, by member id. */
+export type Away = Record<string, number>;
+
+const AWAY_SECONDS = 25;
+const TAKE_OVER_SECONDS = 60;
+const awayFor = (away: Away, id: string) => away[id] ?? Infinity;
+
+export const canTakeOver = (room: Room, away: Away) =>
+  awayFor(away, room.hostId) > TAKE_OVER_SECONDS;
+
+/** Null for anyone who isn't in the room. */
+export function viewFor(
+  room: Room,
+  version: number,
+  id: string,
+  away: Away
+): View | null {
+  const member = room.members.find((other) => other.id === id);
+  if (!member) return null;
   return {
     code: room.code,
-    you,
-    members: room.members.map((member) => ({
-      name: member.name,
-      online: member.id === HOST_ID || online.has(member.id),
-      isHost: member.id === HOST_ID,
+    version,
+    you: member.name,
+    isHost: id === room.hostId,
+    hostAway: canTakeOver(room, away),
+    members: room.members.map((other) => ({
+      name: other.name,
+      online: other.id === id || awayFor(away, other.id) <= AWAY_SECONDS,
+      isHost: other.id === room.hostId,
     })),
     infiltrators: room.infiltrators,
-    game: room.game && viewGame(room.game, you),
+    game: room.game && viewGame(room.game, member.name),
   };
 }

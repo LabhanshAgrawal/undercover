@@ -66,7 +66,7 @@ export default function Lobby({ view, host, onLeave }: Props) {
 
   const note = (name: string) => {
     const member = find(name);
-    if (!member?.online) return <span className="muted">Offline</span>;
+    if (!member?.online) return <span className="muted">Away</span>;
     if (name === view.you) return <span className="muted">You</span>;
     if (member.isHost) return <span className="muted">Host</span>;
     return null;
@@ -130,7 +130,7 @@ export default function Lobby({ view, host, onLeave }: Props) {
             type="button"
             className="btn btn--primary btn--lg"
             disabled={missing > 0}
-            onClick={() => host({ type: "start" })}
+            onClick={() => host({ type: "start", after: null })}
           >
             {missing > 0
               ? `Waiting for ${missing} more ${
