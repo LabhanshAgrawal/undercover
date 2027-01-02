@@ -10,13 +10,28 @@ const CHECK_IN_EVERY = 5;
 
 export type RoomStatus = "open" | "closed" | "removed";
 
+/** Shows changes to the setup straight away, before the server answers. */
+function preview(view: View, action: RoomAction): View {
+  if (action.type === "infiltrators")
+    return { ...view, infiltrators: action.infiltrators };
+  if (action.type === "reorder") {
+    const seat = ({ name }: { name: string }) => action.names.indexOf(name);
+    return {
+      ...view,
+      members: [...view.members].sort((a, b) => seat(a) - seat(b)),
+    };
+  }
+  return view;
+}
+
 /** Keeps up with a room on the server, and sends this player's actions. */
 export function useRoom(session: Session, initial: View | null) {
   const [view, setView] = useState(initial);
   const [status, setStatus] = useState<RoomStatus>("open");
   const [notice, setNotice] = useState("");
   const latest = useRef(initial?.version ?? 0);
-  const sending = useRef(false);
+  const pending = useRef(0);
+  const queue = useRef(Promise.resolve());
 
   const receive = useCallback((reply: RoomReply) => {
     if ("problem" in reply) {
@@ -31,6 +46,8 @@ export function useRoom(session: Session, initial: View | null) {
     setNotice("");
     // A slow reply can arrive after a newer one.
     if (!reply.view || reply.view.version < latest.current) return;
+    // Don't undo what was just tapped; the reply to that comes next.
+    if (pending.current > 0) return;
     latest.current = reply.view.version;
     setView(reply.view);
   }, []);
@@ -78,13 +95,16 @@ export function useRoom(session: Session, initial: View | null) {
   }, [receive, session, status]);
 
   const act = useCallback(
-    async (action: RoomAction) => {
-      if (sending.current) return; // ignore double taps
-      sending.current = true;
-      const reply = await sendAction(session, action);
-      sending.current = false;
-      if (reply) receive(reply);
-      else setNotice("That didn't go through. Try again.");
+    (action: RoomAction) => {
+      setView((current) => current && preview(current, action));
+      // One at a time, so quick taps arrive in order.
+      pending.current += 1;
+      queue.current = queue.current.then(async () => {
+        const reply = await sendAction(session, action);
+        pending.current -= 1;
+        if (reply) receive(reply);
+        else setNotice("That didn't go through. Try again.");
+      });
     },
     [receive, session]
   );
